@@ -1,0 +1,12 @@
+{
+  "name": "stocknet-prediction-anchor",
+  "version": "1.0.0",
+  "description": "Hardhat project anchoring StockNet predictions on a local Ethereum network",
+  "scripts": {
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.30.0"
+  }
+}
