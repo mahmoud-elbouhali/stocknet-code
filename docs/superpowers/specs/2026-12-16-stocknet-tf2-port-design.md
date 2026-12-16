@@ -1,4 +1,4 @@
-# Portage moderne de StockNet (TF2) + présentation explicative
+# Portage moderne de StockNet (TF2) + ancrage blockchain + présentation explicative
 
 ## Contexte et objectif
 
@@ -14,9 +14,14 @@ Scipy 1.0.0, NLTK 3.2.5) qui ne fonctionne plus sur un environnement moderne san
 conteneur dédié à cette stack legacy. Les données (tweets + prix, embeddings
 GloVe) ne sont pas incluses dans ce dépôt.
 
-**Objectif de ce projet** : moderniser ce code pour qu'il tourne avec les outils
-actuels (Python 3 + TensorFlow 2 / Keras), et produire un diaporama qui explique
-le projet original et clarifie le but de cette modernisation.
+Ce projet s'inscrit dans un cours sur la blockchain : le sujet « Analyse du
+sentiment des investisseurs sur les réseaux sociaux » est conservé tel quel,
+mais le professeur exige une démonstration concrète d'usage de la blockchain.
+
+**Objectif de ce projet** : moderniser le code StockNet pour qu'il tourne avec
+les outils actuels (Python 3 + TensorFlow 2 / Keras), ancrer les prédictions du
+modèle sur une blockchain pour les rendre immuables, et produire un diaporama
+qui explique le projet original et clarifie le but de cette modernisation.
 
 ## Buts
 
@@ -38,6 +43,11 @@ le projet original et clarifie le but de cette modernisation.
   partir de texte + prix), l'architecture du papier original, et le but de la
   modernisation réalisée ici — sans dépendre de résultats chiffrés du portage.
   Il peut donc être préparé en parallèle du portage du code plutôt qu'après.
+- Ajouter une brique blockchain qui rend les **prédictions du modèle**
+  immuables : chaque prédiction (action, date, hausse/baisse) est horodatée et
+  enregistrée dans un smart contract déployé sur un réseau Ethereum local de
+  test, de sorte qu'on puisse prouver après coup qu'elle n'a pas été modifiée
+  rétroactivement.
 
 ## Non-buts (pour cette itération)
 
@@ -47,6 +57,10 @@ le projet original et clarifie le but de cette modernisation.
 - Reproduire au chiffre près les métriques publiées dans le papier (bonus
   bienvenu, pas un critère de réussite).
 - Tuning poussé des hyperparamètres.
+- Déployer sur un réseau public (mainnet ou testnet public type Sepolia) — un
+  réseau local suffit pour cette itération, voir Approches.
+- Ancrer les données sources (tweets/prix) sur la blockchain — seules les
+  prédictions du modèle le sont, pour cette itération.
 
 ## Anti-buts
 
@@ -56,6 +70,9 @@ Ce qui ferait échouer le projet même si "ça tourne" :
   utiliser les idiomes TF2 — ce ne serait pas une vraie modernisation.
 - Un code qui ne tourne que sur la machine de dev à cause de chemins ou de
   dépendances codés en dur.
+- Une « blockchain » simulée en apparence (par ex. un simple fichier JSON
+  signé) qui n'offrirait pas de vraie garantie d'immuabilité par consensus —
+  le professeur attend un smart contract réellement déployé et exécuté.
 
 ## Contraintes
 
@@ -68,8 +85,13 @@ Ce qui ferait échouer le projet même si "ça tourne" :
 - Le code doit fonctionner correctement sur CPU (entraînement potentiellement
   plus lent mais fonctionnel), et utiliser un GPU automatiquement s'il est
   disponible.
+- La brique blockchain ajoute une seconde chaîne d'outils au projet (Node.js,
+  Hardhat, Solidity) à côté de la chaîne Python/TF2 — les deux coexistent dans
+  le même dépôt sans se marcher dessus.
 
 ## Approches envisagées
+
+**Portage du modèle**
 
 **A. Portage fidèle complet (les 4 variantes d'un coup).** Rejetée : trop de
 risque pris d'un seul coup, et la boucle d'entraînement variationnelle de TF1
@@ -81,6 +103,21 @@ le modèle principal (MIE + VMD + ATA) avec des idiomes TF2 propres (`tf.data`,
 `Model` Keras en sous-classe avec `train_step` personnalisé, `GradientTape`),
 le valider de bout en bout sur données réelles, puis n'ajouter les 3 variantes
 simplifiées que si le besoin s'en fait sentir.
+
+**Brique blockchain**
+
+**C. Réseau public (mainnet ou testnet type Sepolia).** Rejetée pour cette
+itération : dépend du réseau et de jetons de test externes, plus lent et moins
+reproductible pour une démonstration en 6 minutes devant le professeur.
+
+**D. Réseau Ethereum local via Hardhat — retenue.** Un nœud Ethereum local
+(Hardhat Network), gratuit, instantané, reproductible sur n'importe quelle
+machine (y compris celle du professeur). Un smart contract Solidity expose une
+fonction qui enregistre chaque prédiction (action, date, sens de la
+prédiction) avec son horodatage ; le pipeline Python y appelle cette fonction
+via `web3.py` juste après chaque prédiction. Les données elles-mêmes (pas
+seulement leur empreinte) sont stockées sur la chaîne, pour une démonstration
+simple et directement vérifiable.
 
 ## Décisions déjà prises
 
@@ -98,6 +135,12 @@ simplifiées que si le besoin s'en fait sentir.
   préparé en parallèle du code plutôt qu'après.
 - **Document de description écrit** : déjà livré séparément, en `.docx`
   (`Description_Projet_StockNet.docx`, à la racine du projet).
+- **Présentation PowerPoint** : déjà livrée séparément, en `.pptx`
+  (`Presentation_StockNet_6min.pptx`, à la racine du projet, calée sur 6
+  minutes avec notes de présentateur).
+- **Blockchain** : exigence du cours ; smart contract réel (pas une
+  simulation), déployé sur un réseau Ethereum local via Hardhat ; les
+  prédictions du modèle (pas les données sources) sont les données ancrées.
 
 ## Ce qui reste à la charge du bâtisseur (implémentation)
 
@@ -118,3 +161,11 @@ simplifiées que si le besoin s'en fait sentir.
   structure cohérente (ex. `data/`, `res/`).
 - Plan détaillé du diaporama (nombre de slides, contenu précis de chacune) —
   une proposition sera soumise avant génération.
+- Structure exacte du smart contract (champs stockés, nom des fonctions,
+  événements émis) et du projet Hardhat (dossier `contracts/`, `scripts/` de
+  déploiement, tests Solidity).
+- Point d'intégration précis entre le pipeline Python (après chaque
+  prédiction du modèle « hedge ») et l'appel `web3.py` qui écrit sur la
+  chaîne locale.
+- Script de démonstration qui relit une prédiction déjà enregistrée sur la
+  chaîne et affiche la preuve d'immuabilité (utile pour la soutenance).
