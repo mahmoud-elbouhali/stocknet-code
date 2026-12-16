@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, fields
 
 import yaml
 
@@ -31,7 +32,23 @@ class Config:
     vocab_path: str
 
 
+def _resolve_paths(raw_paths: dict) -> dict:
+    if "data_dir" in raw_paths:
+        return {
+            "data_dir": raw_paths["data_dir"],
+            "glove_path": raw_paths["glove_path"],
+            "vocab_path": raw_paths["vocab_path"],
+        }
+    return {
+        "data_dir": raw_paths["data"],
+        "glove_path": os.path.join(raw_paths["res"], raw_paths["glove"]),
+        "vocab_path": os.path.join(raw_paths["res"], raw_paths["vocab_tweet"]),
+    }
+
+
 def load_config(path: str) -> Config:
     with open(path) as f:
         raw = yaml.safe_load(f)
-    return Config(**raw["model"], **raw["dates"], **raw["paths"])
+    known_fields = {f.name for f in fields(Config)}
+    model_kwargs = {k: v for k, v in raw["model"].items() if k in known_fields}
+    return Config(**model_kwargs, **raw["dates"], **_resolve_paths(raw["paths"]))

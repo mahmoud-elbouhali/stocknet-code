@@ -29,9 +29,11 @@ def fetch_glove(dest_dir: str, dim: int = 50, downloader=urllib.request.urlretri
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dest", required=True)
+    parser.add_argument("--dest", default="data", help="Config's data_dir: receives price/ and tweet/ directly.")
+    parser.add_argument("--res-dest", default="res", help="Config's res dir: receives the GloVe embeddings.")
     parser.add_argument("--dim", type=int, default=50)
     args = parser.parse_args()
     os.makedirs(args.dest, exist_ok=True)
-    fetch_dataset(os.path.join(args.dest, "stocknet-dataset"))
-    fetch_glove(args.dest, dim=args.dim)
+    os.makedirs(args.res_dest, exist_ok=True)
+    fetch_dataset(args.dest)
+    fetch_glove(args.res_dest, dim=args.dim)

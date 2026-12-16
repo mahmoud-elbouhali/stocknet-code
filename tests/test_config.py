@@ -1,6 +1,16 @@
 from src.config import load_config
 
 
+def test_load_config_loads_the_real_project_config_yml():
+    config = load_config("src/config.yml")
+    assert config.max_n_days == 5
+    assert config.max_n_msgs == 30
+    assert config.batch_size == 32
+    assert config.data_dir == "data/"
+    assert config.glove_path == "res/glove.twitter.27B.50d.txt"
+    assert config.vocab_path == "res/vocab.txt"
+
+
 def test_load_config_reads_model_and_date_fields(tmp_path):
     config_yml = tmp_path / "config.yml"
     config_yml.write_text("""
