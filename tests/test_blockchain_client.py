@@ -2,7 +2,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.blockchain_client import record_prediction
+from src.blockchain_client import get_prediction, record_prediction
 
 
 def test_record_prediction_rejects_invalid_prediction_value():
@@ -24,3 +24,15 @@ def test_record_prediction_round_trip(local_hardhat_node, deployed_registry):
     result = record_prediction("AAPL", "2016-01-04", "up", w3, contract_address, abi, account)
     receipt = w3.eth.get_transaction_receipt(result["tx_hash"])
     assert receipt.status == 1
+
+
+def test_get_prediction_returns_none_when_not_recorded(local_hardhat_node, deployed_registry):
+    w3, contract_address, abi, _ = deployed_registry
+    assert get_prediction("AAPL", "2099-01-01", w3, contract_address, abi) is None
+
+
+def test_get_prediction_returns_recorded_value(local_hardhat_node, deployed_registry):
+    w3, contract_address, abi, account = deployed_registry
+    record_prediction("AAPL", "2016-01-04", "up", w3, contract_address, abi, account)
+    result = get_prediction("AAPL", "2016-01-04", w3, contract_address, abi)
+    assert result == {"stock": "AAPL", "date": "2016-01-04", "prediction": "up", "timestamp": result["timestamp"]}

@@ -16,3 +16,16 @@ def record_prediction(stock: str, date: str, prediction: str, w3, contract_addre
     )
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
     return {"tx_hash": tx_hash.hex(), "block_number": receipt.blockNumber}
+
+
+def get_prediction(stock: str, date: str, w3, contract_address: str, abi: list):
+    contract = w3.eth.contract(address=contract_address, abi=abi)
+    exists, is_up, timestamp = contract.functions.getPrediction(stock, date).call()
+    if not exists:
+        return None
+    return {
+        "stock": stock,
+        "date": date,
+        "prediction": "up" if is_up else "down",
+        "timestamp": timestamp,
+    }
