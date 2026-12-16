@@ -77,8 +77,12 @@ Ce qui ferait échouer le projet même si "ça tourne" :
 ## Contraintes
 
 - Stack cible : Python 3 (version stable actuelle) + TensorFlow 2 (Keras).
-- Dossier de travail : `/home/devo/projects/blockchaine` — vide au départ,
-  devient la racine de ce projet (dépôt git initialisé pour l'occasion).
+- Dossier de travail : `/home/devo/projects/blockchaine` — vide au départ.
+  Le dépôt git est un fork GitHub de
+  [stocknet-code](https://github.com/yumoxu/stocknet-code)
+  (`mahmoud-elbouhali/stocknet-code`), pour garder le lien avec le code
+  original ; le portage TF2 et la brique blockchain sont ajoutés par-dessus
+  son histoire.
 - Données externes à récupérer : dépôt `stocknet-dataset` + embeddings GloVe
   Twitter (~1,4 Go zip, plusieurs Go une fois décompressés) — téléchargement à
   prévoir, aucun GPU garanti sur la machine.
