@@ -1,6 +1,7 @@
 import json
 import os
 import signal
+import socket
 import subprocess
 import time
 from pathlib import Path
@@ -76,8 +77,22 @@ def toy_checkpoint(tmp_path, toy_config, toy_batch):
     return str(checkpoint_dir)
 
 
+def _port_is_free(host: str, port: int, retries: int = 20, delay: float = 0.1) -> bool:
+    for _ in range(retries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            if probe.connect_ex((host, port)) != 0:
+                return True
+        time.sleep(delay)
+    return False
+
+
 @pytest.fixture
 def local_hardhat_node():
+    if not _port_is_free("127.0.0.1", 8545):
+        raise RuntimeError(
+            "port 8545 is already in use; stop whatever is bound to it before running these tests "
+            "(otherwise this fixture could silently talk to that process instead of its own node)"
+        )
     proc = subprocess.Popen(
         ["npx", "hardhat", "node"],
         cwd=str(REPO_ROOT),
@@ -106,15 +121,17 @@ def local_hardhat_node():
 
 
 @pytest.fixture
-def deployed_registry(local_hardhat_node):
+def deployed_registry(local_hardhat_node, tmp_path):
+    deployed_address_path = tmp_path / "deployed_address.json"
     subprocess.run(
         ["npx", "hardhat", "run", "scripts/deploy.js", "--network", "localhost"],
         cwd=str(REPO_ROOT),
         check=True,
         capture_output=True,
         text=True,
+        env={**os.environ, "DEPLOYED_ADDRESS_PATH": str(deployed_address_path)},
     )
-    deployed = json.loads((REPO_ROOT / "deployed_address.json").read_text())
+    deployed = json.loads(deployed_address_path.read_text())
     w3 = Web3(Web3.HTTPProvider(local_hardhat_node))
     account = w3.eth.accounts[0]
     return w3, deployed["address"], deployed["abi"], account

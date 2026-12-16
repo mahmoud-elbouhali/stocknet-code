@@ -23,7 +23,7 @@ async function main() {
   );
   const artifact = JSON.parse(fs.readFileSync(artifactPath, "utf8"));
 
-  const outPath = path.join(__dirname, "..", "deployed_address.json");
+  const outPath = process.env.DEPLOYED_ADDRESS_PATH || path.join(__dirname, "..", "deployed_address.json");
   fs.writeFileSync(outPath, JSON.stringify({ address, abi: artifact.abi }, null, 2));
   console.log(`PredictionRegistry deployed to ${address}`);
 }
