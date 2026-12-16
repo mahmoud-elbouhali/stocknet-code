@@ -9,9 +9,22 @@ def kl_lambda(step, start_step: int = 0, anneal_rate: float = 0.005):
 
 
 class MarketInfoEncoder(tf.keras.layers.Layer):
-    def __init__(self, word_embed_size=50, stock_embed_size=150, mel_h_size=100, vocab_size=30000, **kwargs):
+    def __init__(
+        self,
+        word_embed_size=50,
+        stock_embed_size=150,
+        mel_h_size=100,
+        vocab_size=30000,
+        embedding_weights=None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
-        self.embedding = tf.keras.layers.Embedding(vocab_size, word_embed_size)
+        embeddings_initializer = "uniform"
+        if embedding_weights is not None:
+            embeddings_initializer = tf.keras.initializers.Constant(embedding_weights)
+        self.embedding = tf.keras.layers.Embedding(
+            vocab_size, word_embed_size, embeddings_initializer=embeddings_initializer
+        )
         self.word_gru = tf.keras.layers.GRU(word_embed_size)
         self.msg_to_stock = tf.keras.layers.Dense(stock_embed_size, activation="tanh")
         self.day_gru = tf.keras.layers.GRU(mel_h_size, return_sequences=True)

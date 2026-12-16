@@ -22,6 +22,17 @@ def tokens_to_ids(tokens, vocab: dict) -> list:
     return [vocab.get(token, unk) for token in tokens]
 
 
+def load_glove_embeddings(glove_path: str, vocab: dict, embed_dim: int) -> np.ndarray:
+    embeddings = np.zeros((len(vocab), embed_dim), dtype=np.float32)
+    with open(glove_path, encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            parts = line.rstrip().split(" ")
+            word = parts[0]
+            if word in vocab:
+                embeddings[vocab[word]] = np.array(parts[1 : 1 + embed_dim], dtype=np.float32)
+    return embeddings
+
+
 def assign_split(date: str, config: Config):
     if config.train_start_date <= date < config.train_end_date:
         return "train"

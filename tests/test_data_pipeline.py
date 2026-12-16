@@ -1,4 +1,6 @@
-from src.data_pipeline import assign_split, build_dataset, tokens_to_ids
+import numpy as np
+
+from src.data_pipeline import assign_split, build_dataset, load_glove_embeddings, tokens_to_ids
 
 
 def test_assign_split_boundaries_are_exclusive_to_one_split(toy_config):
@@ -60,3 +62,17 @@ def test_window_excludes_the_target_days_own_price_and_label(toy_config):
 def test_oov_word_maps_to_unk_index():
     vocab = {"<unk>": 0, "buy": 1}
     assert tokens_to_ids(["buy", "zzzznotaword"], vocab) == [1, 0]
+
+
+def test_load_glove_embeddings_fills_known_words_and_zeros_the_rest(tmp_path):
+    glove_path = tmp_path / "glove.txt"
+    glove_path.write_text("buy 0.1 0.2 0.3 0.4\nnow -0.5 -0.6 -0.7 -0.8\n")
+    vocab = {"<unk>": 0, "buy": 1, "now": 2, "sell": 3}
+
+    embeddings = load_glove_embeddings(str(glove_path), vocab, embed_dim=4)
+
+    assert embeddings.shape == (4, 4)
+    np.testing.assert_allclose(embeddings[vocab["buy"]], [0.1, 0.2, 0.3, 0.4], rtol=1e-6)
+    np.testing.assert_allclose(embeddings[vocab["now"]], [-0.5, -0.6, -0.7, -0.8], rtol=1e-6)
+    np.testing.assert_allclose(embeddings[vocab["sell"]], [0.0, 0.0, 0.0, 0.0])
+    np.testing.assert_allclose(embeddings[vocab["<unk>"]], [0.0, 0.0, 0.0, 0.0])

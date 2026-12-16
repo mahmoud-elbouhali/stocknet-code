@@ -1,3 +1,4 @@
+import numpy as np
 import tensorflow as tf
 
 from src.layers import MarketInfoEncoder, TemporalAttention, VariationalMovementDecoder, kl_lambda
@@ -10,6 +11,26 @@ def test_market_info_encoder_output_shape():
     n_msgs = tf.zeros((4, 5), dtype=tf.int32)
     day_vectors = mie(word_ids, price, n_msgs)
     assert day_vectors.shape == (4, 5, 100)
+
+
+def test_market_info_encoder_initializes_embedding_from_pretrained_weights():
+    vocab_size, word_embed_size = 5, 4
+    embedding_weights = np.arange(vocab_size * word_embed_size, dtype=np.float32).reshape(
+        vocab_size, word_embed_size
+    )
+    mie = MarketInfoEncoder(
+        word_embed_size=word_embed_size,
+        stock_embed_size=8,
+        mel_h_size=8,
+        vocab_size=vocab_size,
+        embedding_weights=embedding_weights,
+    )
+    word_ids = tf.zeros((1, 1, 1, 1), dtype=tf.int32)
+    price = tf.zeros((1, 1, 3), dtype=tf.float32)
+    n_msgs = tf.zeros((1, 1), dtype=tf.int32)
+    mie(word_ids, price, n_msgs)
+
+    np.testing.assert_allclose(mie.embedding.get_weights()[0], embedding_weights)
 
 
 def test_variational_movement_decoder_returns_logits_and_positive_kl():

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import tensorflow as tf
 
 from src.config import load_config
-from src.data_pipeline import build_dataset
+from src.data_pipeline import build_dataset, load_glove_embeddings, load_vocab
 from src.model import HedgeModel
 
 
@@ -55,7 +55,12 @@ def main(config_path: str, n_stocks: int = None, n_epochs: int = None, checkpoin
     train_ds = build_dataset(config, "train", records)
     dev_ds = build_dataset(config, "dev", records)
 
-    model = HedgeModel(config)
+    vocab = load_vocab(config.vocab_path)
+    embedding_weights = None
+    if os.path.exists(config.glove_path):
+        embedding_weights = load_glove_embeddings(config.glove_path, vocab, config.word_embed_size)
+
+    model = HedgeModel(config, vocab_size=len(vocab), embedding_weights=embedding_weights)
     model.compile(optimizer=tf.keras.optimizers.Adam(0.001))
     model.fit(train_ds, validation_data=dev_ds, epochs=n_epochs or config.n_epochs, shuffle=False)
 

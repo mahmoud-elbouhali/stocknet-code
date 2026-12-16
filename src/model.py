@@ -5,13 +5,15 @@ from src.layers import MarketInfoEncoder, TemporalAttention, VariationalMovement
 
 
 class HedgeModel(tf.keras.Model):
-    def __init__(self, config: Config, **kwargs):
+    def __init__(self, config: Config, vocab_size: int = 30000, embedding_weights=None, **kwargs):
         super().__init__(**kwargs)
         self.config = config
         self.mie = MarketInfoEncoder(
             word_embed_size=config.word_embed_size,
             stock_embed_size=config.stock_embed_size,
             mel_h_size=config.mel_h_size,
+            vocab_size=vocab_size,
+            embedding_weights=embedding_weights,
         )
         self.vmd = VariationalMovementDecoder(h_size=config.h_size, g_size=config.g_size, y_size=config.y_size)
         self.ata = TemporalAttention()

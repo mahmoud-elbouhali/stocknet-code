@@ -10,6 +10,7 @@ import pytest
 from web3 import Web3
 
 from src.config import Config
+from src.data_pipeline import load_vocab
 from src.model import HedgeModel
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -66,7 +67,8 @@ def toy_batch(toy_config):
 
 @pytest.fixture
 def toy_checkpoint(tmp_path, toy_config, toy_batch):
-    model = HedgeModel(toy_config)
+    vocab_size = len(load_vocab(toy_config.vocab_path))
+    model = HedgeModel(toy_config, vocab_size=vocab_size)
     model(toy_batch)
     checkpoint_dir = tmp_path / "checkpoint"
     checkpoint_dir.mkdir()
