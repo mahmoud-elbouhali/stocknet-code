@@ -9,5 +9,5 @@ eth-utils==6.0.0
 hexbytes==2.0.0
 numpy==2.5.5
 pytest==9.2.0
-tensorflow_cpu==2.22.0
+tensorflow==2.22.0
 web3==8.0.0
