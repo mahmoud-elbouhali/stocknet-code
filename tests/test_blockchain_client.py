@@ -19,6 +19,41 @@ def test_record_prediction_rejects_invalid_date_format():
     mock_w3.eth.contract.assert_not_called()
 
 
+def test_record_prediction_rejects_date_with_trailing_newline():
+    mock_w3 = Mock()
+    with pytest.raises(ValueError):
+        record_prediction("AAPL", "2016-01-04\n", "up", mock_w3, "0x0", [], "0x0")
+    mock_w3.eth.contract.assert_not_called()
+
+
+def test_record_prediction_rejects_fullwidth_unicode_digits_in_date():
+    mock_w3 = Mock()
+    with pytest.raises(ValueError):
+        record_prediction("AAPL", "２０１６-０１-０４", "up", mock_w3, "0x0", [], "0x0")
+    mock_w3.eth.contract.assert_not_called()
+
+
+def test_record_prediction_rejects_invalid_calendar_date():
+    mock_w3 = Mock()
+    with pytest.raises(ValueError):
+        record_prediction("AAPL", "2016-13-45", "up", mock_w3, "0x0", [], "0x0")
+    mock_w3.eth.contract.assert_not_called()
+
+
+def test_record_prediction_rejects_empty_stock():
+    mock_w3 = Mock()
+    with pytest.raises(ValueError):
+        record_prediction("", "2016-01-04", "up", mock_w3, "0x0", [], "0x0")
+    mock_w3.eth.contract.assert_not_called()
+
+
+def test_record_prediction_rejects_stock_with_invalid_characters():
+    mock_w3 = Mock()
+    with pytest.raises(ValueError):
+        record_prediction("AA PL;", "2016-01-04", "up", mock_w3, "0x0", [], "0x0")
+    mock_w3.eth.contract.assert_not_called()
+
+
 def test_record_prediction_round_trip(local_hardhat_node, deployed_registry):
     w3, contract_address, abi, account = deployed_registry
     result = record_prediction("AAPL", "2016-01-04", "up", w3, contract_address, abi, account)
