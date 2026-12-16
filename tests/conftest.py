@@ -1,8 +1,19 @@
+import json
+import os
+import signal
+import subprocess
+import time
+from pathlib import Path
+
 import tensorflow as tf
 import pytest
+from web3 import Web3
 
 from src.config import Config
 from src.model import HedgeModel
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+HARDHAT_URL = "http://127.0.0.1:8545"
 
 
 @pytest.fixture
@@ -37,6 +48,7 @@ def toy_config():
 
 @pytest.fixture
 def toy_batch(toy_config):
+    tf.keras.utils.set_random_seed(42)
     batch_size = 4
     return {
         "word_ids": tf.random.uniform(
@@ -60,3 +72,47 @@ def toy_checkpoint(tmp_path, toy_config, toy_batch):
     checkpoint_dir.mkdir()
     model.save_weights(str(checkpoint_dir / "model.weights.h5"))
     return str(checkpoint_dir)
+
+
+@pytest.fixture
+def local_hardhat_node():
+    proc = subprocess.Popen(
+        ["npx", "hardhat", "node"],
+        cwd=str(REPO_ROOT),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    w3 = Web3(Web3.HTTPProvider(HARDHAT_URL))
+    try:
+        for _ in range(60):
+            if proc.poll() is not None:
+                raise RuntimeError("hardhat node exited early:\n" + proc.stdout.read())
+            try:
+                if w3.is_connected():
+                    break
+            except Exception:
+                pass
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("hardhat node did not become reachable in time")
+        yield HARDHAT_URL
+    finally:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=10)
+
+
+@pytest.fixture
+def deployed_registry(local_hardhat_node):
+    subprocess.run(
+        ["npx", "hardhat", "run", "scripts/deploy.js", "--network", "localhost"],
+        cwd=str(REPO_ROOT),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    deployed = json.loads((REPO_ROOT / "deployed_address.json").read_text())
+    w3 = Web3(Web3.HTTPProvider(local_hardhat_node))
+    account = w3.eth.accounts[0]
+    return w3, deployed["address"], deployed["abi"], account

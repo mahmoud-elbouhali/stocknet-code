@@ -1,4 +1,13 @@
+PyYAML==6.0.5
+eth-account==0.14.0
+eth-hash==0.8.0
+eth-keyfile==0.10.0
+eth-keys==0.8.0
+eth-rlp==3.0.0
+eth-typing==6.0.0
+eth-utils==6.0.0
+hexbytes==2.0.0
 numpy==2.5.5
 pytest==9.2.0
-PyYAML==6.0.5
 tensorflow_cpu==2.22.0
+web3==8.0.0
