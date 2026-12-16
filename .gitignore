@@ -3,3 +3,21 @@ Description_Projet_StockNet.docx
 Presentation_StockNet_6min.pptx
 ~$*.docx
 ~$*.pptx
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Hardhat
+node_modules/
+artifacts/
+cache/
+deployed_address.json
+
+# Data externe récupérée (volumineuse, téléchargée par scripts/fetch_data.py)
+data/*
+!data/.gitkeep
+res/glove*
+checkpoints/
