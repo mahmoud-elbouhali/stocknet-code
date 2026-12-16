@@ -8,18 +8,23 @@ def test_assign_split_boundaries_are_exclusive_to_one_split(toy_config):
 
 
 def test_assign_split_returns_none_outside_all_ranges(toy_config):
-    assert assign_split("2016-01-01", toy_config) is None
+    assert assign_split("2016-02-01", toy_config) is None
     assert assign_split("2013-12-31", toy_config) is None
 
 
-def test_day_with_no_tweets_is_zero_padded_not_dropped(toy_config):
-    records = [
+def _six_days_of_aapl(target_label):
+    return [
         {"stock": "AAPL", "date": "2016-01-04", "tweets": [["buy"]], "price": [0.1, 0.2, 0.3], "label": 1},
         {"stock": "AAPL", "date": "2016-01-05", "tweets": [], "price": [0.0, 0.0, 0.0], "label": 1},
         {"stock": "AAPL", "date": "2016-01-06", "tweets": [["hold"]], "price": [0.0, 0.1, 0.0], "label": 0},
         {"stock": "AAPL", "date": "2016-01-07", "tweets": [["sell"]], "price": [0.0, -0.1, 0.0], "label": 0},
         {"stock": "AAPL", "date": "2016-01-08", "tweets": [["buy"], ["buy"]], "price": [0.1, 0.0, 0.1], "label": 1},
+        {"stock": "AAPL", "date": "2016-01-09", "tweets": [["rumor"]], "price": [9.9, 9.9, 9.9], "label": target_label},
     ]
+
+
+def test_day_with_no_tweets_is_zero_padded_not_dropped(toy_config):
+    records = _six_days_of_aapl(target_label=0)
     ds = build_dataset(toy_config, "test", records)
     batch = next(iter(ds))
     assert batch["n_msgs"][0][1].numpy() == 0
@@ -27,21 +32,29 @@ def test_day_with_no_tweets_is_zero_padded_not_dropped(toy_config):
 
 
 def test_full_window_has_expected_shapes_and_label(toy_config):
-    records = [
-        {"stock": "AAPL", "date": "2016-01-04", "tweets": [["buy"]], "price": [0.1, 0.2, 0.3], "label": 1},
-        {"stock": "AAPL", "date": "2016-01-05", "tweets": [], "price": [0.0, 0.0, 0.0], "label": 1},
-        {"stock": "AAPL", "date": "2016-01-06", "tweets": [["hold"]], "price": [0.0, 0.1, 0.0], "label": 0},
-        {"stock": "AAPL", "date": "2016-01-07", "tweets": [["sell"]], "price": [0.0, -0.1, 0.0], "label": 0},
-        {"stock": "AAPL", "date": "2016-01-08", "tweets": [["buy"], ["buy"]], "price": [0.1, 0.0, 0.1], "label": 1},
-    ]
+    records = _six_days_of_aapl(target_label=0)
     ds = build_dataset(toy_config, "test", records)
     batch = next(iter(ds))
     assert batch["word_ids"].shape == (1, 5, 30, 40)
     assert batch["n_msgs"].shape == (1, 5)
     assert batch["price"].shape == (1, 5, 3)
     assert batch["label"].shape == (1,)
-    assert batch["label"][0].numpy() == 1
+    assert batch["label"][0].numpy() == 0
     assert batch["n_msgs"][0][4].numpy() == 2
+
+
+def test_window_excludes_the_target_days_own_price_and_label(toy_config):
+    # Regression test: the window fed to the model must never contain the
+    # target day's own price or tweets — only the label may come from it.
+    # Without this, the model could trivially read the label off its own
+    # input instead of learning anything.
+    records = _six_days_of_aapl(target_label=1)
+    ds = build_dataset(toy_config, "test", records)
+    batch = next(iter(ds))
+    target_price = records[-1]["price"]
+    for day_price in batch["price"][0].numpy().tolist():
+        assert day_price != target_price
+    assert batch["label"][0].numpy() == 1
 
 
 def test_oov_word_maps_to_unk_index():

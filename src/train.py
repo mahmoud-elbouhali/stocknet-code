@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import tensorflow as tf
 
 from src.config import load_config
-from src.data_pipeline import assign_split, build_dataset
+from src.data_pipeline import build_dataset
 from src.model import HedgeModel
 
 
@@ -48,10 +48,12 @@ def main(config_path: str, n_stocks: int = None, n_epochs: int = None, checkpoin
         stocks = stocks[:n_stocks]
     records = _load_records(config, stocks)
 
-    train_records = [r for r in records if assign_split(r["date"], config) == "train"]
-    dev_records = [r for r in records if assign_split(r["date"], config) == "dev"]
-    train_ds = build_dataset(config, "train", train_records)
-    dev_ds = build_dataset(config, "dev", dev_records)
+    # build_dataset windows each target day's max_n_days of strictly preceding
+    # history; it filters by the target's own split, so the full continuous
+    # per-stock history is passed to both calls (history for an early "dev"
+    # day can fall in the "train" date range, and must still be usable).
+    train_ds = build_dataset(config, "train", records)
+    dev_ds = build_dataset(config, "dev", records)
 
     model = HedgeModel(config)
     model.compile(optimizer=tf.keras.optimizers.Adam(0.001))

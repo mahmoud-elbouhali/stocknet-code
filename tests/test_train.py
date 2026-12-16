@@ -15,9 +15,11 @@ def toy_dataset_files(tmp_path):
 
     prices = {
         "AAPL": ["2016-01-01\t0.01\tX\t10.0\t9.0\t9.5", "2016-01-02\t-0.02\tX\t10.1\t9.1\t9.6",
-                 "2016-01-03\t0.03\tX\t10.2\t9.2\t9.7", "2016-01-04\t-0.04\tX\t10.3\t9.3\t9.8"],
+                 "2016-01-03\t0.03\tX\t10.2\t9.2\t9.7", "2016-01-04\t-0.04\tX\t10.3\t9.3\t9.8",
+                 "2016-01-05\t0.05\tX\t10.4\t9.4\t9.9", "2016-01-06\t-0.06\tX\t10.5\t9.5\t10.0"],
         "GOOG": ["2016-01-01\t-0.01\tX\t20.0\t19.0\t19.5", "2016-01-02\t0.02\tX\t20.1\t19.1\t19.6",
-                 "2016-01-03\t-0.03\tX\t20.2\t19.2\t19.7", "2016-01-04\t0.04\tX\t20.3\t19.3\t19.8"],
+                 "2016-01-03\t-0.03\tX\t20.2\t19.2\t19.7", "2016-01-04\t0.04\tX\t20.3\t19.3\t19.8",
+                 "2016-01-05\t-0.05\tX\t20.4\t19.4\t19.9", "2016-01-06\t0.06\tX\t20.5\t19.5\t20.0"],
     }
     for stock, lines in prices.items():
         (price_dir / f"{stock}.txt").write_text("\n".join(lines) + "\n")
@@ -48,11 +50,11 @@ model:
   constant_kl_lambda: 0.1
 dates:
   train_start_date: '2016-01-01'
-  train_end_date: '2016-01-03'
-  dev_start_date: '2016-01-03'
-  dev_end_date: '2016-01-05'
-  test_start_date: '2016-01-05'
-  test_end_date: '2016-01-06'
+  train_end_date: '2016-01-05'
+  dev_start_date: '2016-01-05'
+  dev_end_date: '2016-01-07'
+  test_start_date: '2016-01-07'
+  test_end_date: '2016-01-08'
 paths:
   data_dir: '{data_dir}'
   glove_path: 'unused'

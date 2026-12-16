@@ -3,7 +3,7 @@ import os
 import tensorflow as tf
 
 from src.config import Config
-from src.data_pipeline import build_dataset
+from src.data_pipeline import build_predict_window
 from src.model import HedgeModel
 
 
@@ -22,8 +22,7 @@ def predict_movement(stock: str, date: str, checkpoint_dir: str, config: Config,
         )
     window = history[-config.max_n_days :]
 
-    ds = build_dataset(config, "predict", window)
-    batch = next(iter(ds))
+    batch = build_predict_window(config, window)
 
     model = HedgeModel(config)
     model(batch)

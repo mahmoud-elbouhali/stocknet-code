@@ -39,7 +39,7 @@ def toy_config():
         dev_start_date="2015-08-01",
         dev_end_date="2015-10-01",
         test_start_date="2015-10-01",
-        test_end_date="2016-01-01",
+        test_end_date="2016-02-01",
         data_dir="data/",
         glove_path="res/glove.twitter.27B.50d.txt",
         vocab_path="res/vocab.txt",
