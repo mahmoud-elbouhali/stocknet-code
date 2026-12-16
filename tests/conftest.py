@@ -2,6 +2,7 @@ import tensorflow as tf
 import pytest
 
 from src.config import Config
+from src.model import HedgeModel
 
 
 @pytest.fixture
@@ -49,3 +50,13 @@ def toy_batch(toy_config):
         "price": tf.random.normal((batch_size, toy_config.max_n_days, 3)),
         "label": tf.random.uniform((batch_size,), maxval=2, dtype=tf.int32),
     }
+
+
+@pytest.fixture
+def toy_checkpoint(tmp_path, toy_config, toy_batch):
+    model = HedgeModel(toy_config)
+    model(toy_batch)
+    checkpoint_dir = tmp_path / "checkpoint"
+    checkpoint_dir.mkdir()
+    model.save_weights(str(checkpoint_dir / "model.weights.h5"))
+    return str(checkpoint_dir)

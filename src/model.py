@@ -17,6 +17,9 @@ class HedgeModel(tf.keras.Model):
         self.ata = TemporalAttention()
         self._step = tf.Variable(0, trainable=False, dtype=tf.int64)
 
+    def build(self, input_shape):
+        super().build(input_shape)
+
     def call(self, inputs, training=False):
         day_vectors = self.mie(inputs["word_ids"], inputs["price"], inputs["n_msgs"])
         y_logits, _ = self.vmd(day_vectors, training=training)

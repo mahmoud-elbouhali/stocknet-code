@@ -55,7 +55,7 @@ def main(config_path: str, n_stocks: int = None, n_epochs: int = None, checkpoin
 
     model = HedgeModel(config)
     model.compile(optimizer=tf.keras.optimizers.Adam(0.001))
-    model.fit(train_ds, validation_data=dev_ds, epochs=n_epochs or config.n_epochs)
+    model.fit(train_ds, validation_data=dev_ds, epochs=n_epochs or config.n_epochs, shuffle=False)
 
     for sample_batch in train_ds.take(1):
         model(sample_batch)
