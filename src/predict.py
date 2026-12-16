@@ -1,10 +1,12 @@
+import argparse
 import os
 
 import tensorflow as tf
 
-from src.config import Config
+from src.config import Config, load_config
 from src.data_pipeline import build_predict_window, load_vocab
 from src.model import HedgeModel
+from src.train import _discover_stocks, _load_records
 
 
 class InsufficientHistoryError(Exception):
@@ -38,3 +40,20 @@ def predict_movement(stock: str, date: str, checkpoint_dir: str, config: Config,
         "prediction": "up" if pred_idx == 1 else "down",
         "confidence": float(probs[pred_idx]),
     }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--checkpoint-dir", required=True)
+    parser.add_argument("--stock", required=True)
+    parser.add_argument("--date", required=True)
+    args = parser.parse_args()
+
+    config = load_config(args.config)
+    records = _load_records(config, _discover_stocks(config))
+    print(predict_movement(args.stock, args.date, args.checkpoint_dir, config, records))
+
+
+if __name__ == "__main__":
+    main()

@@ -25,6 +25,61 @@ Model configurations are listed in `config.yml` where you could set `variant_typ
 
 Additionally, when you set `variant_type=hedge, alpha=0`, you would acquire IndependentAnalyst without any auxiliary effects. 
 
-## Running
+## Running (original, Python 2.7 / TensorFlow 1.4)
 
 After configuration, use `sh src/run.sh` in your terminal to start model learning and test the model after the training is completed. If you would like to do them separately, simply comment out `exe.train_and_dev()` or `exe.restore_and_test()` in `Main.py`.
+
+## TensorFlow 2 port + blockchain prediction anchor
+
+This fork ports the `hedge` variant (`MarketInfoEncoder` + `VariationalMovementDecoder` +
+`TemporalAttention`) to Python 3 / TensorFlow 2 (Keras), and adds a Solidity contract that
+anchors each prediction's `(stock, date, up/down)` on a local blockchain. See
+`docs/superpowers/specs/2026-12-16-stocknet-tf2-port-design.md` for the design.
+
+### Setup
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+npm install
+```
+
+### 1. Fetch the real dataset and GloVe embeddings
+
+```bash
+python scripts/fetch_data.py --dest data --res-dest res
+```
+
+This clones [stocknet-dataset](https://github.com/yumoxu/stocknet-dataset) directly into
+`data/` (so `data/price/preprocessed/` and `data/tweet/preprocessed/` match `config.yml`'s
+`paths.data`) and extracts the 50d GloVe Twitter vectors into `res/`.
+
+### 2. Train
+
+```bash
+python -m src.train --config src/config.yml --n-stocks 5 --n-epochs 2
+```
+
+Prints the checkpoint directory (`checkpoints/<timestamp>/`) on success. `--n-stocks` and
+`--n-epochs` let you run a quick validation-scale pass instead of the full 88-stock,
+15-epoch configuration in `config.yml`.
+
+### 3. Predict
+
+```bash
+python -m src.predict --config src/config.yml --checkpoint-dir checkpoints/<timestamp> \
+  --stock AAPL --date 2016-01-04
+```
+
+### 4. Anchor a prediction on-chain
+
+```bash
+npx hardhat node                                    # terminal 1: local chain
+npx hardhat run scripts/deploy.js --network localhost  # terminal 2: writes deployed_address.json
+python scripts/predict_and_anchor.py --config src/config.yml \
+  --checkpoint-dir checkpoints/<timestamp> --stock AAPL --date 2016-01-04
+```
+
+`scripts/predict_and_anchor.py` runs `src.predict.predict_movement` and records the result
+with `src.blockchain_client.record_prediction` in one step. `scripts/demo_verify.py --stock
+AAPL --date 2016-01-04` reads a prediction back from the contract to confirm it was anchored.
