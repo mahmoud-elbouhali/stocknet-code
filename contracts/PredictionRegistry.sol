@@ -22,4 +22,13 @@ contract PredictionRegistry {
         records[key] = Prediction({isUp: isUp, timestamp: block.timestamp, exists: true});
         emit PredictionRecorded(stock, date, isUp, block.timestamp);
     }
+
+    function getPrediction(string calldata stock, string calldata date)
+        external
+        view
+        returns (bool exists, bool isUp, uint256 timestamp)
+    {
+        Prediction storage record = records[_key(stock, date)];
+        return (record.exists, record.isUp, record.timestamp);
+    }
 }
