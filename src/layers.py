@@ -1,11 +1,11 @@
-import math
-
 import tensorflow as tf
 
 
-def kl_lambda(step: int, start_step: int = 0, anneal_rate: float = 0.005) -> float:
-    raw = 1.0 / (1.0 + math.exp(-anneal_rate * (step - start_step)))
-    return max(0.0, (raw - 0.5) * 2.0)
+def kl_lambda(step, start_step: int = 0, anneal_rate: float = 0.005):
+    step = tf.cast(step, tf.float32)
+    start_step = tf.cast(start_step, tf.float32)
+    raw = tf.sigmoid(anneal_rate * (step - start_step))
+    return tf.maximum(0.0, (raw - 0.5) * 2.0)
 
 
 class MarketInfoEncoder(tf.keras.layers.Layer):

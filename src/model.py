@@ -30,10 +30,20 @@ class HedgeModel(tf.keras.Model):
             classification_loss = tf.reduce_mean(
                 tf.keras.losses.sparse_categorical_crossentropy(data["label"], y_logits, from_logits=True)
             )
-            lam = kl_lambda(int(self._step.numpy()), self.config.kl_lambda_start_step, self.config.kl_lambda_anneal_rate)
+            lam = kl_lambda(self._step, self.config.kl_lambda_start_step, self.config.kl_lambda_anneal_rate)
             loss = classification_loss + lam * kl_loss + self.config.alpha * aux_loss
 
         grads = tape.gradient(loss, self.trainable_variables)
         self.optimizer.apply_gradients(zip(grads, self.trainable_variables))
         self._step.assign_add(1)
+        return {"loss": loss, "classification_loss": classification_loss, "kl_loss": kl_loss, "aux_loss": aux_loss}
+
+    def test_step(self, data):
+        day_vectors = self.mie(data["word_ids"], data["price"], data["n_msgs"])
+        y_logits, kl_loss = self.vmd(day_vectors, training=False)
+        aux_loss = self.ata(day_vectors)
+        classification_loss = tf.reduce_mean(
+            tf.keras.losses.sparse_categorical_crossentropy(data["label"], y_logits, from_logits=True)
+        )
+        loss = classification_loss + self.config.constant_kl_lambda * kl_loss + self.config.alpha * aux_loss
         return {"loss": loss, "classification_loss": classification_loss, "kl_loss": kl_loss, "aux_loss": aux_loss}
