@@ -10,13 +10,24 @@ contract PredictionRegistry {
 
     mapping(bytes32 => Prediction) private records;
 
+    address private immutable owner;
+
     event PredictionRecorded(string stock, string date, bool isUp, uint256 timestamp);
 
-    function _key(string calldata stock, string calldata date) private pure returns (bytes32) {
-        return keccak256(abi.encodePacked(stock, date));
+    constructor() {
+        owner = msg.sender;
     }
 
-    function recordPrediction(string calldata stock, string calldata date, bool isUp) external {
+    modifier onlyOwner() {
+        require(msg.sender == owner, "PredictionRegistry: not owner");
+        _;
+    }
+
+    function _key(string calldata stock, string calldata date) private pure returns (bytes32) {
+        return keccak256(abi.encode(stock, date));
+    }
+
+    function recordPrediction(string calldata stock, string calldata date, bool isUp) external onlyOwner {
         bytes32 key = _key(stock, date);
         require(!records[key].exists, "PredictionRegistry: already recorded");
         records[key] = Prediction({isUp: isUp, timestamp: block.timestamp, exists: true});

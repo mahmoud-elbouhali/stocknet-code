@@ -34,4 +34,21 @@ describe("PredictionRegistry", function () {
     expect(exists).to.equal(true);
     expect(isUp).to.equal(true);
   });
+
+  it("does not collide two different (stock, date) pairs with the same concatenated bytes", async function () {
+    const Registry = await ethers.getContractFactory("PredictionRegistry");
+    const registry = await Registry.deploy();
+    await registry.recordPrediction("AB", "CD", true);
+    const [exists] = await registry.getPrediction("A", "BCD");
+    expect(exists).to.equal(false);
+  });
+
+  it("reverts when a non-owner calls recordPrediction", async function () {
+    const [, other] = await ethers.getSigners();
+    const Registry = await ethers.getContractFactory("PredictionRegistry");
+    const registry = await Registry.deploy();
+    await expect(
+      registry.connect(other).recordPrediction("AAPL", "2016-01-04", true)
+    ).to.be.revertedWith("PredictionRegistry: not owner");
+  });
 });
