@@ -18,6 +18,7 @@ contract PredictionRegistry {
 
     function recordPrediction(string calldata stock, string calldata date, bool isUp) external {
         bytes32 key = _key(stock, date);
+        require(!records[key].exists, "PredictionRegistry: already recorded");
         records[key] = Prediction({isUp: isUp, timestamp: block.timestamp, exists: true});
         emit PredictionRecorded(stock, date, isUp, block.timestamp);
     }
