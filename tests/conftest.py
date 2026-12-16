@@ -1,3 +1,4 @@
+import tensorflow as tf
 import pytest
 
 from src.config import Config
@@ -31,3 +32,20 @@ def toy_config():
         glove_path="res/glove.twitter.27B.50d.txt",
         vocab_path="res/vocab.txt",
     )
+
+
+@pytest.fixture
+def toy_batch(toy_config):
+    batch_size = 4
+    return {
+        "word_ids": tf.random.uniform(
+            (batch_size, toy_config.max_n_days, toy_config.max_n_msgs, toy_config.max_n_words),
+            maxval=100,
+            dtype=tf.int32,
+        ),
+        "n_msgs": tf.random.uniform(
+            (batch_size, toy_config.max_n_days), maxval=toy_config.max_n_msgs, dtype=tf.int32
+        ),
+        "price": tf.random.normal((batch_size, toy_config.max_n_days, 3)),
+        "label": tf.random.uniform((batch_size,), maxval=2, dtype=tf.int32),
+    }
